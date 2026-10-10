@@ -1,0 +1,204 @@
+/* Palette drawn from Jordan itself:
+   limestone  — Amman's pale building stone, the page
+   night      — Wadi Rum sky after dark, the ink
+   rose       — Petra sandstone, the Arabic script and primary actions
+   olive      — the olive groves of the north; Arabizi "sound digits" (2 3 7)
+   sand       — hairlines and quiet surfaces                                  */
+:root {
+  --limestone: #EEF0EC;
+  --surface: #F8F9F6;
+  --night: #1F2A44;
+  --muted: #5D6474;
+  --rose: #A8475C;
+  --rose-soft: #F1DDE1;
+  --olive: #56622F;
+  --olive-soft: #E3E8D3;
+  --sand: #D6D2C4;
+  --danger: #9B2C2C;
+
+  --font-latin: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-arabic: 'Noto Naskh Arabic', 'Geeza Pro', 'Arabic Typesetting', serif;
+
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.563rem;
+  --step-3: 1.953rem;
+  --arabic-hero: clamp(3rem, 9vw, 5.5rem);
+
+  --radius-control: 6px;
+  --radius-panel: 14px;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --limestone: #141B2D;
+    --surface: #1B2338;
+    --night: #E7E9E4;
+    --muted: #A2A8B6;
+    --rose: #E08A9C;
+    --rose-soft: #3A2430;
+    --olive: #B7C47F;
+    --olive-soft: #2A3020;
+    --sand: #323B52;
+    --danger: #F09A9A;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--limestone);
+  color: var(--night);
+  font-family: var(--font-latin);
+  font-size: var(--step-0);
+  line-height: 1.55;
+}
+
+h1, h2, h3 { line-height: 1.2; margin: 0 0 0.5em; font-weight: 700; }
+h1 { font-size: var(--step-3); }
+h2 { font-size: var(--step-2); }
+h3 { font-size: var(--step-1); }
+p { margin: 0 0 1em; max-width: 68ch; }
+a { color: var(--rose); }
+
+:focus-visible { outline: 3px solid var(--olive); outline-offset: 2px; }
+
+/* ── Shell ───────────────────────────────────────────────────────────── */
+.shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100%; }
+.nav {
+  border-right: 1px solid var(--sand);
+  padding: 24px 16px;
+  display: flex; flex-direction: column; gap: 2px;
+  position: sticky; top: 0; height: 100vh;
+}
+.brand { display: flex; align-items: baseline; gap: 10px; padding: 0 10px 20px; }
+.brand .ar { font-family: var(--font-arabic); font-size: 2rem; color: var(--rose); line-height: 1; }
+.brand .en { font-weight: 700; }
+.nav a {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 10px; border-radius: var(--radius-control);
+  color: var(--night); text-decoration: none;
+}
+.nav a:hover { background: var(--surface); }
+.nav a.active { background: var(--rose-soft); color: var(--rose); font-weight: 700; }
+.nav .count { font-size: var(--step--1); color: var(--rose); font-weight: 700; }
+.nav .spacer { flex: 1; }
+main { padding: 32px clamp(16px, 4vw, 56px) 96px; max-width: 920px; width: 100%; }
+.lede { color: var(--muted); }
+
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; }
+  .nav {
+    position: fixed; inset: auto 0 0 0; height: auto; z-index: 10;
+    flex-direction: row; overflow-x: auto; padding: 6px 8px;
+    border-right: 0; border-top: 1px solid var(--sand); background: var(--surface);
+  }
+  .brand, .nav .spacer { display: none; }
+  .nav a { flex-direction: column; gap: 0; font-size: var(--step--1); white-space: nowrap; }
+  main { padding-top: 20px; }
+}
+
+/* ── Arabic & Arabizi ────────────────────────────────────────────────── */
+.ar { font-family: var(--font-arabic); direction: rtl; unicode-bidi: isolate; }
+.ar-hero { font-size: var(--arabic-hero); color: var(--rose); line-height: 1.5; font-weight: 600; }
+.ar-lg { font-size: 2.2rem; line-height: 1.6; }
+.ar-md { font-size: 1.5rem; line-height: 1.6; }
+
+.arabizi { font-size: var(--step-1); letter-spacing: 0.01em; }
+/* The signature detail: digits standing in for Arabic consonants are shown as
+   letters in their own right, so 3 reads as "ayn", not "three". */
+.arabizi .snd {
+  color: var(--olive); font-weight: 700;
+  background: var(--olive-soft); border-radius: 3px; padding: 0 2px; margin: 0 1px;
+}
+
+/* ── Phrase card ─────────────────────────────────────────────────────── */
+.phrase {
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center;
+  padding: 16px 0; border-bottom: 1px solid var(--sand);
+}
+.phrase .ar { grid-column: 2; grid-row: 1 / span 2; font-size: 1.9rem; color: var(--rose); text-align: right; }
+.phrase .english { font-weight: 700; }
+.phrase .meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+.phrase .note { grid-column: 1 / -1; color: var(--muted); font-size: var(--step--1); margin: 2px 0 0; }
+.msa { color: var(--muted); font-size: var(--step--1); }
+.msa .ar { font-size: 1.1rem; }
+
+.badge {
+  font-size: 0.75rem; padding: 1px 8px; border-radius: 999px;
+  border: 1px solid var(--sand); color: var(--muted);
+}
+.badge.draft { border-style: dashed; }
+.badge.rural { border-color: var(--olive); color: var(--olive); }
+
+/* ── Controls ────────────────────────────────────────────────────────── */
+button, .btn {
+  font: inherit; cursor: pointer;
+  border: 1px solid var(--sand); background: var(--surface); color: var(--night);
+  padding: 6px 12px; border-radius: var(--radius-control);
+}
+button:hover:not(:disabled) { border-color: var(--night); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary { background: var(--rose); color: var(--surface); border-color: var(--rose); font-weight: 700; }
+button.quiet { border-color: transparent; background: transparent; color: var(--muted); padding: 4px 8px; }
+button.quiet:hover { color: var(--night); }
+button.on { border-color: var(--olive); color: var(--olive); background: var(--olive-soft); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.toggle-group { display: inline-flex; border: 1px solid var(--sand); border-radius: var(--radius-control); overflow: hidden; }
+.toggle-group button { border: 0; border-radius: 0; }
+.toggle-group button[aria-pressed='true'] { background: var(--night); color: var(--surface); }
+input[type='text'] {
+  font: inherit; padding: 8px 12px; border: 1px solid var(--sand); border-radius: var(--radius-control);
+  background: var(--surface); color: var(--night); width: 100%;
+}
+
+/* ── Study panel (review, drills) ────────────────────────────────────── */
+.stage {
+  background: var(--surface); border-radius: var(--radius-panel);
+  padding: clamp(24px, 5vw, 48px); text-align: center; margin: 16px 0;
+}
+.stage .prompt-en { font-size: var(--step-2); font-weight: 700; }
+.stage .context { color: var(--muted); }
+.grades { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 24px; }
+.grades button { display: flex; flex-direction: column; padding: 10px; }
+.grades small { color: var(--muted); }
+.progress { color: var(--muted); font-size: var(--step--1); }
+
+/* ── Letters ─────────────────────────────────────────────────────────── */
+.letter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin: 12px 0 28px; }
+.letter-grid button { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; }
+.letter-grid .ar { font-size: 2.2rem; line-height: 1.2; color: var(--rose); }
+.letter-grid small { color: var(--muted); }
+.forms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0; direction: rtl; }
+.forms div { background: var(--limestone); border-radius: var(--radius-control); padding: 8px; text-align: center; }
+.forms .ar { font-size: 2.6rem; color: var(--rose); }
+.forms small { display: block; color: var(--muted); direction: ltr; }
+.trace { width: 100%; max-width: 360px; aspect-ratio: 1; touch-action: none; background: var(--limestone); border-radius: var(--radius-panel); }
+
+/* ── Role-play chat ──────────────────────────────────────────────────── */
+.chat { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+.turn { max-width: 85%; padding: 12px 16px; border-radius: var(--radius-panel); }
+.turn.them { background: var(--surface); align-self: flex-start; }
+.turn.me { background: var(--rose-soft); align-self: flex-end; }
+.turn .en { color: var(--muted); font-size: var(--step--1); }
+.hint { color: var(--olive); font-size: var(--step--1); }
+.warn { color: var(--danger); font-size: var(--step--1); }
+
+.section-list { list-style: none; padding: 0; margin: 0; }
+.section-list li { border-bottom: 1px solid var(--sand); }
+.section-list a, .section-list button.link {
+  display: flex; justify-content: space-between; gap: 16px; padding: 14px 0;
+  color: var(--night); text-decoration: none; width: 100%; border: 0; background: none; text-align: left;
+}
+.section-list a:hover strong { color: var(--rose); }
+.section-list span { color: var(--muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal { animation: reveal 220ms ease-out; }
+  @keyframes reveal { from { opacity: 0; transform: translateY(4px); } }
+}
