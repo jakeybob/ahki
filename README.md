@@ -21,6 +21,25 @@ Anthropic, everything except role-play works.
 
 Other scripts: `npm test`, `npm run typecheck`, `npm run build`.
 
+### Role-play and the thinking setting
+
+The `/api/roleplay` call in `server/index.mjs` sends `thinking: { type: 'between_tools' }` with
+`max_tokens: 1000`. On `claude-sonnet-5-5` that is how thinking is turned off; the model rejects
+`{ type: 'disabled' }` with a 400 that names the value to send instead.
+
+Thinking is off because its tokens count against `max_tokens`. With thinking on and the original
+limit of 400, the budget could run out before any JSON was written, and role-play failed with
+"Unexpected end of JSON input". A one-line reply doesn't need it, and replies come back faster
+(about 2 seconds).
+
+If you change `ANTHROPIC_MODEL`:
+
+- The accepted `thinking` values differ between models. If role-play shows a `Claude 400` error
+  mentioning `thinking`, use the value the error message suggests, or remove the field.
+- If you remove the field or turn thinking on, raise `max_tokens` well above 1000 to leave room
+  for the reply. "Claude returned no usable reply (stop_reason: max_tokens)" means the limit is
+  too low.
+
 ## Layout
 
 ```

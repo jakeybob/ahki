@@ -76,13 +76,19 @@ async function roleplay({ persona, vocab = [], history = [], retryNote }) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 400, system: systemPrompt({ persona, vocab }), messages }),
+    // Thinking is off: a short in-character line doesn't need it, and it both slows the reply
+    // and counts against max_tokens (at 400 it could leave no room for the JSON at all).
+    body: JSON.stringify({ model: MODEL, max_tokens: 1000, thinking: { type: 'between_tools' }, system: systemPrompt({ persona, vocab }), messages }),
   });
   if (!res.ok) throw Object.assign(new Error(`Claude ${res.status}: ${await res.text()}`), { status: 502 });
   const data = await res.json();
   const text = data.content?.find((b) => b.type === 'text')?.text ?? '';
   const json = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
-  return JSON.parse(json);
+  try {
+    return JSON.parse(json);
+  } catch {
+    throw Object.assign(new Error(`Claude returned no usable reply (stop_reason: ${data.stop_reason})`), { status: 502 });
+  }
 }
 
 // ── HTTP plumbing ─────────────────────────────────────────────────────────
@@ -98,7 +104,9 @@ createServer(async (req, res) => {
       const audio = await tts(await readJson(req));
       res.writeHead(200, { 'Content-Type': 'audio/mpeg' }).end(audio);
     } else if (req.method === 'POST' && req.url === '/api/roleplay') {
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(await roleplay(await readJson(req))));
+      // Await before writeHead, so a failure can still be reported with its own status.
+      const reply = await roleplay(await readJson(req));
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(reply));
     } else if (req.url === '/api/health') {
       res.writeHead(200, { 'Content-Type': 'application/json' })
         .end(JSON.stringify({ tts: !!AZURE_SPEECH_KEY, roleplay: !!ANTHROPIC_API_KEY, model: MODEL }));
@@ -107,6 +115,7 @@ createServer(async (req, res) => {
     }
   } catch (err) {
     console.error(err.message);
+    if (res.headersSent) return res.end();
     res.writeHead(err.status ?? 500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: err.message }));
   }
 }).listen(PORT, () => console.log(`API on http://localhost:${PORT}  (tts: ${!!AZURE_SPEECH_KEY}, roleplay: ${!!ANTHROPIC_API_KEY})`));
