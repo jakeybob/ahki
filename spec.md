@@ -2,7 +2,7 @@
 
 This document describes a personal web app for learning spoken **Jordanian Arabic** before a trip to Jordan. It is self-contained: an engineer or an LLM with no prior context should be able to understand the goals, the language-specific background, the architecture and the conventions from this file alone, and extend the project without breaking its assumptions.
 
-The name is Jordanian for "I speak" (*a7ki*).
+The name is Jordanian for "(to) speak" (*a7ki*).
 
 ---
 
