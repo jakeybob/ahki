@@ -1,0 +1,21 @@
+# Runs Ahki on the NAS. Needs a .env next to this file (see .env.example).
+services:
+  ahki:
+    image: ghcr.io/jakeybob/ahki:latest
+    container_name: ahki
+    env_file: .env
+    ports:
+      # Only the NAS itself can connect; Tailscale Serve passes requests on.
+      # The app has no login and spends API credit, so don't open this to the LAN.
+      - "127.0.0.1:8787:8787"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8787/api/health"]
+      interval: 1m
+      timeout: 5s
+      retries: 3
+      start_period: 10s

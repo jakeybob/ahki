@@ -1,0 +1,68 @@
+name: Image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      IMAGE: ghcr.io/jakeybob/ahki
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      - uses: docker/setup-buildx-action@v4
+      - name: Build for testing
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: ahki:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Check the container works
+        run: |
+          docker run -d --name ahki --init --read-only --cap-drop ALL -p 127.0.0.1:8787:8787 ahki:test
+          curl -sf --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:8787/api/health
+          curl -sf http://127.0.0.1:8787/ | grep -q '<div id="root">'
+          docker exec ahki wget -q -O /dev/null http://127.0.0.1:8787/api/health
+          docker exec ahki sh -c '! ls /app/.env'
+      - name: Container logs
+        if: failure()
+        run: docker logs ahki || true
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha

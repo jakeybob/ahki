@@ -162,12 +162,15 @@ Fonts (Google Fonts, loaded in `index.html`): **Atkinson Hyperlegible** for Lati
 ├── index.html               Fonts, title, favicon, #root
 ├── vite.config.ts           React plugin; proxies /api → http://localhost:8787
 ├── package.json             Scripts: dev, web, api, build, test, typecheck, lint, preview
+├── Dockerfile               Production image: server/ + dist/ only
+├── compose.yaml             Runs the image on the NAS
+├── .github/workflows/       Checks, then builds and publishes the image
 ├── .env.example             AZURE_SPEECH_KEY, AZURE_SPEECH_REGION, ANTHROPIC_API_KEY, ANTHROPIC_MODEL
 ├── README.md                Quick start
 ├── spec.md                  This file
 ├── public/favicon.svg       ع on Petra rose
 ├── server/
-│   └── index.mjs            API server: /api/tts, /api/roleplay, /api/health
+│   └── index.mjs            API server: /api/tts, /api/roleplay, /api/health; serves dist/ in production
 └── src/
     ├── main.tsx             React root
     ├── App.tsx              Shell: nav + routes
@@ -345,6 +348,8 @@ It records once and picks the alternative transcript with the highest `similarit
 
 A dependency-free Node HTTP server on `API_PORT` (default **8787**). Vite proxies `/api/*` to it in development. It exists so that **API keys never reach the browser**. A minimal built-in `.env` loader reads `KEY=value` lines and doesn't override variables already set in the environment.
 
+In production the same server serves the built app from `dist/`: hashed `/assets/*` are cached for a year, everything else is `no-cache`, and range requests are supported because Safari needs them for audio files. There is no authentication, so it must only be reachable privately (see "Deploy to a Synology NAS" in the README).
+
 | Env var | Purpose | Default |
 |---|---|---|
 | `AZURE_SPEECH_KEY` | enables `/api/tts` | unset → 501 |
@@ -445,6 +450,8 @@ npm install
 cp .env.example .env    # optional keys
 npm run dev             # Vite on :5173 + API on :8787
 ```
+
+Production: `npm run build && npm start` serves everything on :8787. Deployment is covered in the README.
 
 Other scripts: `npm run web` (Vite only), `npm run api` (server only), `npm test`, `npm run typecheck`, `npm run build`, `npm run preview`, `npm run lint`.
 

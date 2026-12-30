@@ -1,11 +1,16 @@
-// Tiny API server so keys never reach the browser.
+// Tiny API server so keys never reach the browser. In production it also serves the
+// built app from dist/ (in development Vite does that).
 //   POST /api/tts       { text, voice: 'male'|'female', rate }  → audio/mpeg   (Azure Speech)
 //   POST /api/roleplay  { scenario, persona, vocab, history }    → { reply, english, hints } (Claude)
 //
 // No dependencies beyond Node 20+. Reads keys from .env (see .env.example).
 
 import { createServer } from 'node:http';
-import { readFileSync, existsSync } from 'node:fs';
+import { createReadStream, readFileSync, existsSync } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { extname, join, sep } from 'node:path';
+import { pipeline } from 'node:stream';
+import { fileURLToPath } from 'node:url';
 
 // ── minimal .env loader ───────────────────────────────────────────────────
 if (existsSync('.env')) {
@@ -91,6 +96,57 @@ async function roleplay({ persona, vocab = [], history = [], retryNote }) {
   }
 }
 
+// ── Built app ─────────────────────────────────────────────────────────────
+const DIST = fileURLToPath(new URL('../dist', import.meta.url));
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.mp3': 'audio/mpeg',
+};
+
+/** The file in dist/ for a request URL, or null if there isn't one. */
+async function findFile(url) {
+  try {
+    const path = decodeURIComponent(url.split('?')[0]);
+    const file = join(DIST, path === '/' ? 'index.html' : path);
+    if (!file.startsWith(DIST + sep)) return null;
+    const info = await stat(file);
+    return info.isFile() ? { file, size: info.size } : null;
+  } catch {
+    return null; // missing file or malformed URL
+  }
+}
+
+async function serveFile(req, res) {
+  const found = await findFile(req.url);
+  if (!found) return res.writeHead(404).end();
+  const { file, size } = found;
+  const headers = {
+    'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
+    // Vite puts a content hash in asset names, so those never change. The rest must be rechecked.
+    'Cache-Control': file.startsWith(join(DIST, 'assets') + sep) ? 'public, max-age=31536000, immutable' : 'no-cache',
+    'Accept-Ranges': 'bytes',
+  };
+
+  // Safari only plays audio files from servers that answer range requests.
+  let start = 0, end = size - 1, status = 200;
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
+  if (range && (range[1] || range[2])) {
+    if (range[1]) {
+      start = Number(range[1]);
+      if (range[2]) end = Math.min(end, Number(range[2]));
+    } else {
+      start = Math.max(0, size - Number(range[2])); // "bytes=-500" means the last 500
+    }
+    if (start > end) return res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end();
+    status = 206;
+    headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+  }
+
+  res.writeHead(status, { ...headers, 'Content-Length': Math.max(0, end - start + 1) });
+  if (req.method === 'HEAD' || size === 0) return res.end();
+  pipeline(createReadStream(file, { start, end }), res, () => { /* the browser went away */ });
+}
+
 // ── HTTP plumbing ─────────────────────────────────────────────────────────
 const readJson = (req) => new Promise((resolve, reject) => {
   let body = '';
@@ -110,6 +166,8 @@ createServer(async (req, res) => {
     } else if (req.url === '/api/health') {
       res.writeHead(200, { 'Content-Type': 'application/json' })
         .end(JSON.stringify({ tts: !!AZURE_SPEECH_KEY, roleplay: !!ANTHROPIC_API_KEY, model: MODEL }));
+    } else if ((req.method === 'GET' || req.method === 'HEAD') && !req.url.startsWith('/api/')) {
+      await serveFile(req, res);
     } else {
       res.writeHead(404).end();
     }

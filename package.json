@@ -7,6 +7,7 @@
     "dev": "concurrently -k -n api,web -c blue,green \"node server/index.mjs\" \"vite --host\"",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "start": "node server/index.mjs",
     "preview": "vite preview",
     "web": "vite",
     "api": "node server/index.mjs",

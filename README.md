@@ -40,10 +40,42 @@ If you change `ANTHROPIC_MODEL`:
   for the reply. "Claude returned no usable reply (stop_reason: max_tokens)" means the limit is
   too low.
 
+## Deploy to a Synology NAS
+
+Every push to `main` runs the checks, then publishes `ghcr.io/jakeybob/ahki` for Intel and ARM
+(`.github/workflows/image.yml`). The NAS runs that image, and Tailscale provides HTTPS, which
+browsers require for the microphone features.
+
+One-time setup (DSM 7.2+, with Container Manager and Tailscale installed):
+
+1. If the GitHub package is private, create a classic token with only `read:packages`, then on the
+   NAS run `sudo docker login ghcr.io` with your GitHub username and that token.
+2. Create `/volume1/docker/ahki` containing `compose.yaml` and a `.env` with your keys. Don't put
+   quotes around the values.
+3. In Container Manager, choose Project → Create and pick that folder.
+4. In the Tailscale admin console, turn on MagicDNS and HTTPS certificates. The NAS's `ts.net` name
+   will appear in public certificate logs, but the NAS stays private.
+5. On the NAS, run `sudo tailscale serve status` to see what is already in use, then
+   `sudo tailscale serve --bg 8787`. If port 443 is taken, use `--https=8443` as well.
+
+Then open `https://<nas>.<tailnet>.ts.net`. The app has no login and uses your API credit, so
+don't expose it with `tailscale funnel` or change the `127.0.0.1` in `compose.yaml`.
+
+To update, wait for the GitHub Action to finish, then in the project folder run:
+
+```bash
+sudo docker compose pull && sudo docker compose up -d
+```
+
+Review progress is stored per browser and per address, so it doesn't carry over from `localhost`.
+
+To try the production build without Docker: `npm run build && npm start`, then open
+http://localhost:8787.
+
 ## Layout
 
 ```
-server/index.mjs          API proxy (keys stay server-side): /api/tts, /api/roleplay, /api/health
+server/index.mjs          API proxy (keys stay server-side): /api/tts, /api/roleplay, /api/health. Also serves dist/
 src/data/types.ts         Content model: Phrase, ResponsePair, Letter, MinimalPair, GrammarPattern, Scenario
 src/data/phrases.ts       Phrase bank (80 phrases), urban + rural variants, gendered forms, MSA comparisons
 src/data/curriculum.ts    Response pairs, minimal pairs, grammar patterns, scenarios + role-play personas

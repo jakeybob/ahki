@@ -1,0 +1,10 @@
+# Keys must never end up in the image
+.env
+.env.*
+
+.git
+.github
+node_modules
+dist
+.DS_Store
+**/.DS_Store
