@@ -10,13 +10,39 @@
 
 export type Voice = 'male' | 'female';
 
-let current: HTMLAudioElement | null = null;
+// One player is reused for everything. Safari only lets a page make sound from an
+// element that was started inside a click, and by the time the voice has downloaded
+// the click is over. So speak() starts this element on a silent clip straight away,
+// which unlocks it, then swaps in the real audio.
+let player: HTMLAudioElement | null = null;
+let silence = '';
+let clipUrl = '';
+/** Counts calls, so a slow download can't talk over a newer request. */
+let latest = 0;
+
+/** 50 ms of silence as a WAV (8 kHz, 8-bit mono). */
+function silentClip(): string {
+  const samples = 400;
+  const wav = new DataView(new ArrayBuffer(44 + samples));
+  const text = (at: number, s: string) => [...s].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); wav.setUint32(4, 36 + samples, true); text(8, 'WAVEfmt ');
+  wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
+  wav.setUint32(24, 8000, true); wav.setUint32(28, 8000, true); wav.setUint16(32, 1, true); wav.setUint16(34, 8, true);
+  text(36, 'data'); wav.setUint32(40, samples, true);
+  for (let i = 0; i < samples; i++) wav.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([wav.buffer], { type: 'audio/wav' }));
+}
 
 export async function speak(text: string, opts: { audio?: string; voice?: Voice; rate?: number } = {}) {
-  current?.pause();
+  const call = ++latest;
   const rate = opts.rate ?? 1;
+  player ??= new Audio();
 
-  if (opts.audio) return play(opts.audio, rate);
+  if (opts.audio) return play(player, opts.audio, rate);
+
+  // Must stay ahead of the first await: see the note on `player`.
+  player.src = silence ||= silentClip();
+  player.play().catch(() => { /* cut short by the real clip, or not started from a click */ });
 
   try {
     const res = await fetch('/api/tts', {
@@ -24,17 +50,28 @@ export async function speak(text: string, opts: { audio?: string; voice?: Voice;
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, voice: opts.voice ?? 'male', rate }),
     });
-    if (res.ok) return play(URL.createObjectURL(await res.blob()), 1);
+    const blob = res.ok ? await res.blob() : null;
+    if (call !== latest) return;
+    if (blob) {
+      URL.revokeObjectURL(clipUrl);
+      clipUrl = URL.createObjectURL(blob);
+      return play(player, clipUrl, 1);
+    }
   } catch {
     /* server not running — fall through */
   }
-  browserSpeak(text, rate);
+  if (call === latest) browserSpeak(text, rate);
 }
 
-function play(src: string, rate: number) {
-  current = new Audio(src);
-  current.playbackRate = rate;
-  return current.play();
+async function play(el: HTMLAudioElement, src: string, rate: number) {
+  el.src = src;
+  el.playbackRate = rate;
+  try {
+    await el.play();
+  } catch (e) {
+    // AbortError only means a newer clip replaced this one.
+    if ((e as Error).name !== 'AbortError') console.warn('Audio did not play:', e);
+  }
 }
 
 function browserSpeak(text: string, rate: number) {
