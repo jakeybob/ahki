@@ -68,6 +68,18 @@ export interface Scenario {
   persona?: string;
 }
 
+export type ReadingLevel = 1 | 2 | 3 | 4 | 5;
+
+/** A sight-reading item. Everything but the marked spelling and meaning is derived (see lib/reading.ts). */
+export interface ReadingWord {
+  id: string;
+  level: ReadingLevel;
+  marked: string;            // Arabic with full harakat, marked for Jordanian pronunciation
+  english: string;
+  phraseId?: string;         // the same word in the phrase bank; tests check they agree
+  status: Reviewed;
+}
+
 /** Anything that can be reviewed with FSRS. */
 export type CardKind = 'phrase' | 'pair' | 'letter';
 export interface CardRef { kind: CardKind; id: string }

@@ -3,6 +3,7 @@ import { AppProvider, useApp } from './state';
 import Home from './modules/Home';
 import Script from './modules/Script';
 import Sounds from './modules/Sounds';
+import Reading from './modules/Reading';
 import Grammar from './modules/Grammar';
 import Pairs from './modules/Pairs';
 import Scenarios, { ScenarioView } from './modules/Scenarios';
@@ -19,6 +20,7 @@ function Nav() {
       <NavLink to="/review">Review {dueCount > 0 && <span className="count">{dueCount}</span>}</NavLink>
       <NavLink to="/script">Script</NavLink>
       <NavLink to="/sounds">Sounds</NavLink>
+      <NavLink to="/reading">Reading</NavLink>
       <NavLink to="/grammar">Grammar</NavLink>
       <NavLink to="/pairs">Replies</NavLink>
       <NavLink to="/scenarios">Phrasebook</NavLink>
@@ -41,6 +43,7 @@ export default function App() {
               <Route path="/review" element={<Review />} />
               <Route path="/script" element={<Script />} />
               <Route path="/sounds" element={<Sounds />} />
+              <Route path="/reading" element={<Reading />} />
               <Route path="/grammar" element={<Grammar />} />
               <Route path="/pairs" element={<Pairs />} />
               <Route path="/scenarios" element={<Scenarios />} />

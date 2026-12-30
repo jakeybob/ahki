@@ -121,7 +121,7 @@ The app uses one consistent learner-friendly Arabizi. **All new content must fol
 ### 3.2 Arabic script
 
 - Jordanian spelling of dialect words: هادا (not هذا), هلأ, قديش, منيح.
-- Diacritics (harakat) are generally omitted, as in real-world text.
+- Diacritics (harakat) are generally omitted, as in real-world text. The Reading module is the exception: its words are fully marked.
 - Arabic is always rendered through the `<Ar>` component, which sets `lang="ar-JO"`, `dir="rtl"` and `unicode-bidi: isolate` and uses the Noto Naskh Arabic font.
 - English prose that contains Arabic must be rendered through `<Mixed text=…>`, which wraps each Arabic run in `<Ar>`. Without it, bidi reordering moves neighbouring punctuation to the wrong side.
 
@@ -301,6 +301,16 @@ Calling `speak` again stops any audio that is still playing. "Slow" playback use
 
 **Known limitation:** TTS voices, even Jordanian-locale ones, tend to read text with MSA-leaning pronunciation and may blur the contrasts the Sounds module teaches. Native recordings are the intended long-term source for core items.
 
+### 7.5 `reading.ts` (sight reading)
+
+`ReadingWord.marked` is the single source: fully marked script, following Jordanian speech (ـِة for *-e*, an opening sukoon for clusters).
+
+- `read(marked)` derives the Arabizi (§3.1), syllables with stress, one `Sound` per letter, and `spoken`, the text sent to TTS, where urban ق is respelled as hamza.
+- `misreadings(marked, marksShown)` generates plausible slips (confusable letter, wrong short vowel, wrong length, shadda). It drops any that sound the same as the word or another option, or that land on a rude word.
+- `makeOptions()` picks the right answer plus three slips. `explain()` describes a letter in context, e.g. ي as consonant, long vowel or blend.
+
+Tests check that derived Arabizi matches the phrase bank and letter examples, and that every word yields four distinct options with marks on or off.
+
 ---
 
 ## 8. Application modules (routes)
@@ -309,10 +319,11 @@ The shell (`App.tsx`) has a 220px left sidebar nav on desktop. Below 760px it be
 
 | Route | Module | Behaviour |
 |---|---|---|
-| `#/` | **Home** ("Today") | Phrase of the day, chosen deterministically as `phrases[dayIndex % n]`, in large script with Arabizi, English and playback. A countdown to the trip date, the due count, a **Start review** button, and the suggested learning path in order: Script → Sounds → Grammar → Replies → Phrasebook → Role-play. |
+| `#/` | **Home** ("Today") | Phrase of the day, chosen deterministically as `phrases[dayIndex % n]`, in large script with Arabizi, English and playback. A countdown to the trip date, the due count, a **Start review** button, and the suggested learning path in order: Script → Sounds → Reading → Grammar → Replies → Phrasebook → Role-play. |
 | `#/review` | **Review** | The FSRS session. The queue is snapshotted on mount. Three card renderers: **phrase** (English → produce Arabic, with optional *Say it* before revealing), **pair** (the opener auto-plays → produce the reply), **letter** (glyph → name and sound). Space or Enter reveals; keys 1–4 grade Again, Hard, Good, Easy. Grade buttons show the next interval. |
 | `#/script` | **Script** | A detail panel for the selected letter: name, Jordanian pronunciation, Arabizi, the 4 positional forms (shown RTL), an example word with audio, and a **trace pad** (canvas, pointer events, faint guide glyph redrawn once fonts load, Clear button). Below it, a letter grid per group with "Add group to review". |
 | `#/sounds` | **Sounds** | One section per minimal pair: a tip, both words with audio, and a **"Play a mystery word"** ear test (random pick, the learner chooses which word, running score per pair). Not enrolled in FSRS. |
+| `#/reading` | **Reading** | Sight-reading drill in 5 levels. Shows a word in script; the learner picks from 4 readings, each with Arabizi, English syllables and audio (keys 1–4, Enter for next). The reveal gives the meaning, why the chosen answer was wrong, and each letter with its marks. A "Marks off" mode hides the harakat and offers only wrong answers the bare letters rule out. Missed words return after three others. Not enrolled in FSRS. See §7.5. |
 | `#/grammar` | **Grammar** | Read-only: each pattern's explanation and an example table (English, Arabizi, Arabic, play). |
 | `#/pairs` | **Replies** | Lists every response pair (context, "They say…", "You reply…") with "Add all replies to review". |
 | `#/scenarios` | **Phrasebook** index | Lists the scenarios with blurb and phrase count. |

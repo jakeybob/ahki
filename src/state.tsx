@@ -10,12 +10,14 @@ export interface Settings {
   voice: Voice;
   /** Show the rural/Bedouin variant alongside the urban one. */
   showRural: boolean;
+  /** Show short-vowel marks (harakat) on the word in the Reading drill. */
+  showMarks: boolean;
   /** ISO date of departure, for the countdown on the Today page. */
   tripDate: string;
 }
 
 const SETTINGS_KEY = 'jo-arabic.settings.v1';
-const defaults: Settings = { addressee: 'm', voice: 'male', showRural: true, tripDate: '2027-03-25' };
+const defaults: Settings = { addressee: 'm', voice: 'male', showRural: true, showMarks: true, tripDate: '2027-03-25' };
 
 function loadSettings(): Settings {
   try { return { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') }; }

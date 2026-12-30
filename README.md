@@ -47,11 +47,13 @@ server/index.mjs          API proxy (keys stay server-side): /api/tts, /api/role
 src/data/types.ts         Content model: Phrase, ResponsePair, Letter, MinimalPair, GrammarPattern, Scenario
 src/data/phrases.ts       Phrase bank (80 phrases), urban + rural variants, gendered forms, MSA comparisons
 src/data/curriculum.ts    Response pairs, minimal pairs, grammar patterns, scenarios + role-play personas
+src/data/reading.ts       Reading drill words, authored once in fully marked script
 src/data/letters.ts       Alphabet in shape-family teaching order, with Jordanian pronunciation notes
 src/lib/srs.ts            FSRS scheduling (ts-fsrs), persisted to localStorage
 src/lib/speech.ts         Playback (native audio → Azure → browser voice) and speech recognition (ar-JO)
 src/lib/dialectCheck.ts   Flags MSA/Egyptian words; role-play regenerates a reply that drifts
 src/lib/arabic.ts         Positional letter forms, normalisation, similarity scoring for "Say it"
+src/lib/reading.ts        Marked script → Arabizi, syllables, letter explanations, wrong answers
 src/modules/*.tsx         One file per section of the app
 ```
 
@@ -70,6 +72,8 @@ Keep ids stable: review history is keyed by them.
 
 - New phrase: add to `phrases.ts`, reference its id from a scenario in `curriculum.ts`.
 - New scenario: add to `scenarios` in `curriculum.ts`; give it a `persona` to make it playable.
+- New reading word: add to `readingWords` in `reading.ts` with every short vowel, shadda and sukoon
+  marked for Jordanian pronunciation. The id is `rd_` plus its Arabizi; everything else is derived.
 - The test suite checks ids are unique, scenarios reference real phrases, and that seed phrases
   pass the dialect checker.
 

@@ -6,6 +6,7 @@ import { useApp } from '../state';
 const PATH = [
   { to: '/script', title: 'Script', what: 'Letters, grouped by shape, with their joined forms.' },
   { to: '/sounds', title: 'Sounds', what: 'The throat letters and heavy consonants, by ear.' },
+  { to: '/reading', title: 'Reading', what: 'See a word, sound it out, and check it letter by letter.' },
   { to: '/grammar', title: 'Grammar', what: 'Nine patterns that carry most tourist speech.' },
   { to: '/pairs', title: 'Replies', what: 'Greetings come in fixed pairs. Learn the comeback.' },
   { to: '/scenarios', title: 'Phrasebook', what: 'Taxi, souq, food, Petra, Wadi Rum.' },
