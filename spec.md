@@ -336,7 +336,7 @@ The shell (`App.tsx`) has a 220px left sidebar nav on desktop. Below 760px it be
 | `#/scenarios` | **Phrasebook** index | Lists the scenarios with blurb and phrase count. |
 | `#/scenarios/:id` | **Scenario view** | "Add all to review", "Role-play this" (if there's a persona), and a `PhraseRow` per phrase. |
 | `#/roleplay?scenario=<id>` | **Role-play** | A persona picker (toggle group), the persona text, and a chat. See §9.2. |
-| `#/settings` | **Settings** | Addressee (a man / a woman), voice (Taim / Sana), rural forms (show / hide), departure date, deck size, and "Download a backup" (exports the SRS JSON). |
+| `#/settings` | **Settings** | Addressee (a man / a woman), voice (Taim / Sana), rural forms (show / hide), departure date, deck size, "Download a backup" (exports the SRS JSON), and "Reset review history…", which empties the deck after the learner types "reset" and offers Undo until they leave the page. Settings are kept. |
 
 ### 8.1 `PhraseRow` (the main phrase display)
 

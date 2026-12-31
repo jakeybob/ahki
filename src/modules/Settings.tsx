@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { phrases } from '../data/phrases';
 import { useApp } from '../state';
 
 const fromWiktionary = phrases.filter((p) => p.source);
 const recorded = phrases.filter((p) => p.audioCredit);
 const BY_SA = 'https://creativecommons.org/licenses/by-sa/4.0/';
+
+const cards = (n: number) => `${n} ${n === 1 ? 'card' : 'cards'}`;
 
 export default function Settings() {
   const { settings, setSettings, deck } = useApp();
@@ -37,7 +40,7 @@ export default function Settings() {
         style={{ font: 'inherit', padding: 6 }} aria-label="Departure date" />
 
       <h3 style={{ marginTop: 24 }}>Your progress</h3>
-      <p className="lede">{Object.keys(deck).length} cards in review, stored in this browser.</p>
+      <p className="lede">{cards(Object.keys(deck).length)} in review, stored in this browser.</p>
       <button onClick={() => {
         const blob = new Blob([localStorage.getItem('jo-arabic.srs.v1') ?? '{}'], { type: 'application/json' });
         const a = document.createElement('a');
@@ -45,6 +48,7 @@ export default function Settings() {
         a.download = 'ahki-progress.json';
         a.click();
       }}>Download a backup</button>
+      <ResetProgress />
 
       {(fromWiktionary.length > 0 || recorded.length > 0) && (
         <>
@@ -78,5 +82,52 @@ export default function Settings() {
         </>
       )}
     </>
+  );
+}
+
+/** Deleting review history takes a typed word, and can be undone until you leave the page. */
+function ResetProgress() {
+  const { deck, resetDeck } = useApp();
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [undo, setUndo] = useState<{ count: number; restore: () => void } | null>(null);
+  const count = Object.keys(deck).length;
+  const confirmed = typed.trim().toLowerCase() === 'reset';
+
+  const close = () => { setOpen(false); setTyped(''); };
+
+  if (undo) {
+    return (
+      <div className="row" role="status" style={{ marginTop: 12 }}>
+        <span>Review history deleted ({cards(undo.count)}).</span>
+        <button autoFocus onClick={() => { undo.restore(); setUndo(null); }}>Undo</button>
+        <span className="lede">You can undo until you leave this page.</span>
+      </div>
+    );
+  }
+  if (!open) {
+    return <button className="quiet danger" disabled={count === 0} onClick={() => setOpen(true)}>Reset review history…</button>;
+  }
+  return (
+    <form className="danger-zone" aria-labelledby="reset-title" onKeyDown={(e) => { if (e.key === 'Escape') close(); }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!confirmed) return;
+        setUndo({ count, restore: resetDeck() });
+        close();
+      }}>
+      <h3 id="reset-title">Reset review history?</h3>
+      <p>
+        This removes {count === 1 ? 'the 1 card' : `all ${count} cards`} from review, along with when each is due and how well you know it.
+        Your settings and the phrases themselves stay. Other browsers and devices aren't affected.
+      </p>
+      <label htmlFor="reset-word">Type <strong>reset</strong> to confirm</label>
+      <div className="row">
+        <input id="reset-word" type="text" autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false}
+          value={typed} onChange={(e) => setTyped(e.target.value)} />
+        <button type="submit" className="danger-solid" disabled={!confirmed}>Delete review history</button>
+        <button type="button" onClick={close}>Cancel</button>
+      </div>
+    </form>
   );
 }

@@ -148,6 +148,11 @@ button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--rose); color: var(--surface); border-color: var(--rose); font-weight: 700; }
 button.quiet { border-color: transparent; background: transparent; color: var(--muted); padding: 4px 8px; }
 button.quiet:hover { color: var(--night); }
+button.quiet.danger { color: var(--danger); }
+button.danger-solid { background: var(--danger); color: var(--surface); border-color: var(--danger); font-weight: 700; }
+.danger-zone { margin-top: 16px; padding: 16px 20px; border: 1px solid var(--danger); border-radius: var(--radius-panel); }
+.danger-zone input[type='text'] { width: 10em; }
+.danger-zone label { display: block; margin-bottom: 6px; }
 button.on { border-color: var(--olive); color: var(--olive); background: var(--olive-soft); }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .toggle-group { display: inline-flex; border: 1px solid var(--sand); border-radius: var(--radius-control); overflow: hidden; }
