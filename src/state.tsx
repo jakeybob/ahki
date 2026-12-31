@@ -31,8 +31,8 @@ interface AppState {
   enrol: (refs: CardRef[]) => void;
   grade: (ref: CardRef, g: Grade) => void;
   isEnrolled: (ref: CardRef) => boolean;
-  /** Empties the review deck. Returns a function that puts it back. */
-  resetDeck: () => () => void;
+  /** Swaps in a whole new deck (reset, restore). Returns a function that puts the old one back. */
+  replaceDeck: (next: srs.Store) => () => void;
   dueCount: number;
 }
 
@@ -60,10 +60,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     deck,
     enrol: (refs) => update((d) => srs.enrol(d, refs)),
     grade: (ref, g) => update((d) => srs.grade(d, ref, g)),
-    resetDeck: () => {
-      update(() => ({}));
-      // Anything added since the reset is kept.
-      return () => update((d) => ({ ...deck, ...d }));
+    replaceDeck: (next) => {
+      update(() => next);
+      return () => update(() => deck);
     },
     isEnrolled: (ref) => srs.isEnrolled(deck, ref),
     dueCount: srs.dueQueue(deck).length,

@@ -9,7 +9,7 @@ import type { CardRef } from '../data/types';
 const STORAGE_KEY = 'jo-arabic.srs.v1';
 const scheduler = fsrs(generatorParameters({ enable_fuzz: true, request_retention: 0.9 }));
 
-type Store = Record<string, Card>;
+export type Store = Record<string, Card>;
 
 export const keyOf = (ref: CardRef) => `${ref.kind}:${ref.id}`;
 export const refOf = (key: string): CardRef => {
@@ -33,6 +33,42 @@ export function load(storage: Pick<Storage, 'getItem'> = localStorage): Store {
 
 export function save(store: Store, storage: Pick<Storage, 'setItem'> = localStorage) {
   storage.setItem(STORAGE_KEY, JSON.stringify(store));
+}
+
+const isDate = (v: unknown) => typeof v === 'string' && !Number.isNaN(Date.parse(v));
+
+/** Reads a downloaded backup. Throws a message fit to show if the file isn't one. */
+export function parseBackup(text: string): Store {
+  let raw: unknown;
+  try { raw = JSON.parse(text); } catch { throw new Error("That file isn't an Ahki backup."); }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error("That file isn't an Ahki backup.");
+  const entries = Object.entries(raw as Record<string, Record<string, unknown> | null>);
+  if (!entries.length) throw new Error('That backup is empty.');
+
+  const blank = createEmptyCard();
+  const numbers = (Object.keys(blank) as (keyof Card)[]).filter((k) => typeof blank[k] === 'number');
+  return Object.fromEntries(entries.map(([key, card]) => {
+    const valid = /^(phrase|pair|letter):./.test(key) && card && typeof card === 'object' && isDate(card.due)
+      && (card.last_review == null || isDate(card.last_review))
+      && numbers.every((k) => Number.isFinite(card[k])) && (card.state as number) in State;
+    // One bad card means the file is damaged, so don't trust the rest of it.
+    if (!valid) throw new Error("That file isn't an Ahki backup, or it's damaged. Nothing was changed.");
+    const fields = Object.fromEntries(numbers.map((k) => [k, card[k]]));
+    return [key, revive({ due: card.due, ...fields, last_review: card.last_review })];
+  }));
+}
+
+/** Combines a backup with the deck. Where both have a card, the more recently reviewed one wins. */
+export function mergeBackup(store: Store, backup: Store) {
+  const next = { ...store };
+  let added = 0, updated = 0;
+  for (const [key, card] of Object.entries(backup)) {
+    const here = store[key];
+    if (here && +(card.last_review ?? 0) <= +(here.last_review ?? 0)) continue;
+    next[key] = card;
+    if (here) updated++; else added++;
+  }
+  return { next, added, updated };
 }
 
 /** Add cards to the deck (no-op for ones already there). */

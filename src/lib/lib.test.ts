@@ -44,6 +44,36 @@ describe('srs', () => {
   });
 });
 
+describe('backups', () => {
+  const ref = { kind: 'phrase' as const, id: 'how_much' };
+  const other = { kind: 'letter' as const, id: 'baa' };
+  const day = (n: number) => new Date(Date.UTC(2027, 0, n));
+
+  it('survive a round trip exactly', () => {
+    const deck = srs.grade(srs.enrol({}, [ref, other], day(1)), ref, srs.Rating.Good, day(2));
+    expect(JSON.stringify(srs.parseBackup(JSON.stringify(deck)))).toBe(JSON.stringify(deck));
+    expect(srs.mergeBackup({}, srs.parseBackup(JSON.stringify(deck))).next).toEqual(deck);
+  });
+
+  it('merge by most recent review, whichever side it is on', () => {
+    const start = srs.enrol({}, [ref], day(1));
+    const older = srs.grade(start, ref, srs.Rating.Good, day(2));
+    const newer = srs.grade(older, ref, srs.Rating.Good, day(5));
+    expect(srs.mergeBackup(older, newer)).toEqual({ next: newer, added: 0, updated: 1 });
+    expect(srs.mergeBackup(newer, older)).toEqual({ next: newer, added: 0, updated: 0 });
+    expect(srs.mergeBackup(older, srs.enrol({}, [other], day(3)))).toMatchObject({ added: 1, updated: 0 });
+  });
+
+  it('reject anything that is not a sound backup', () => {
+    const good = JSON.parse(JSON.stringify(srs.enrol({}, [ref])));
+    const broken = (change: object) => JSON.stringify({ ...good, 'phrase:tea': { ...good['phrase:how_much'], ...change } });
+    for (const text of ['', 'hello', '[]', 'null', '{}', '{"a":1}', '{"phrase:tea":null}',
+      broken({ due: 'soon' }), broken({ stability: null }), broken({ state: 9 }), broken({ last_review: 'x' })]) {
+      expect(() => srs.parseBackup(text), text).toThrow(/backup/);
+    }
+  });
+});
+
 describe('content integrity', () => {
   it('has unique ids and every scenario phrase exists', () => {
     const ids = phrases.map((p) => p.id);

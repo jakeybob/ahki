@@ -91,7 +91,9 @@ to finish, then run the task by hand and reload the page. With this in place, an
   yourself, then run the task.
 
 Review progress is stored per browser and per address, so updates don't affect it, but it doesn't
-carry over from `localhost`.
+carry over from `localhost`. To move it, use Settings → Download a backup in the old browser, then
+Restore from a backup in the new one. Restoring merges the two, keeping whichever version of each card
+you reviewed more recently.
 
 ### Try the production build without Docker
 

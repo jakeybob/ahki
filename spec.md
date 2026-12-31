@@ -336,7 +336,7 @@ The shell (`App.tsx`) has a 220px left sidebar nav on desktop. Below 760px it be
 | `#/scenarios` | **Phrasebook** index | Lists the scenarios with blurb and phrase count. |
 | `#/scenarios/:id` | **Scenario view** | "Add all to review", "Role-play this" (if there's a persona), and a `PhraseRow` per phrase. |
 | `#/roleplay?scenario=<id>` | **Role-play** | A persona picker (toggle group), the persona text, and a chat. See §9.2. |
-| `#/settings` | **Settings** | Addressee (a man / a woman), voice (Taim / Sana), rural forms (show / hide), departure date, deck size, "Download a backup" (exports the SRS JSON), and "Reset review history…", which empties the deck after the learner types "reset" and offers Undo until they leave the page. Settings are kept. |
+| `#/settings` | **Settings** | Addressee (a man / a woman), voice (Taim / Sana), rural forms (show / hide), departure date, deck size, "Download a backup" (exports the SRS JSON), "Restore from a backup…" (validates the file, previews the changes, then merges it: where both have a card, the more recently reviewed one wins; cards this version doesn't have are skipped), and "Reset review history…", which empties the deck after the learner types "reset" and keeps settings. Restore and reset both offer Undo until the learner leaves the page. |
 
 ### 8.1 `PhraseRow` (the main phrase display)
 
@@ -489,7 +489,7 @@ Other scripts: `npm run web` (Vite only), `npm run api` (server only), `npm test
 - Speech-recognition scoring is a string-similarity proxy, not a pronunciation assessment. It cannot judge ع/ح/ق quality directly.
 - Speaker gender is handled only through notes (§2.3).
 - The trace pad doesn't check stroke order or shape.
-- Progress lives in one browser's `localStorage`. The JSON backup can be downloaded but not yet imported.
+- Progress lives in one browser's `localStorage`. It doesn't sync: moving it to another browser means downloading a backup and restoring it there.
 
 **Roadmap ideas**
 - Numbers and prices listening drill at natural speed (taxi fares, souq haggling).
@@ -497,6 +497,5 @@ Other scripts: `npm run web` (Vite only), `npm run api` (server only), `npm test
 - A typed-answer mode using `normaliseArabizi` / `normaliseArabic`.
 - A "read the sign" drill using photos of real Jordanian signage and menus.
 - Speaker-gender setting with data-level variants.
-- Backup import.
 - Stroke-order checking on the trace pad.
 - Pronunciation feedback via forced alignment against native recordings.
