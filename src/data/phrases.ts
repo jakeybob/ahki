@@ -1,3 +1,4 @@
+import { importedPhrases, recordings } from './imported';
 import type { Phrase, Rendering } from './types';
 
 // SEED CONTENT. Everything here is status 'draft' until a native Jordanian
@@ -18,7 +19,8 @@ const p = (
   extra: Partial<Phrase> = {},
 ): Phrase => ({ id, english, jo, tags, status: 'draft', ...extra });
 
-export const phrases: Phrase[] = [
+/** The hand-written phrases, without anything imported. */
+export const ownPhrases: Phrase[] = [
   // ── Core ────────────────────────────────────────────────────────────────
   p('yes', 'Yes', r('آه', 'aah'), ['core'], { msa: 'نعم', notes: 'نعم (na3am) is understood but formal.' }),
   p('no', 'No', r('لا', 'la2'), ['core']),
@@ -128,5 +130,7 @@ export const phrases: Phrase[] = [
   p('tomorrow', 'Tomorrow', r('بكرة', 'bukra'), ['time']),
   p('yesterday', 'Yesterday', r('مبارح', 'mbaari7'), ['time']),
 ];
+
+export const phrases: Phrase[] = [...ownPhrases.map((ph) => ({ ...ph, ...recordings[ph.id] })), ...importedPhrases];
 
 export const phraseById = new Map(phrases.map((ph) => [ph.id, ph]));

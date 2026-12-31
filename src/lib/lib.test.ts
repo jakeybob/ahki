@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { normaliseArabic, positionalForms, similarity } from './arabic';
 import { checkDialect } from './dialectCheck';
 import * as srs from './srs';
+import { importedPhrases, importedTopics } from '../data/imported';
 import { phrases } from '../data/phrases';
 import { responsePairs, scenarios } from '../data/curriculum';
 import { letters } from '../data/letters';
@@ -47,11 +48,24 @@ describe('content integrity', () => {
   it('has unique ids and every scenario phrase exists', () => {
     const ids = phrases.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const s of scenarios) for (const id of s.phraseIds) expect(ids, `${s.id} → ${id}`).toContain(id);
+    for (const s of [...scenarios, ...importedTopics]) for (const id of s.phraseIds) expect(ids, `${s.id} → ${id}`).toContain(id);
     expect(new Set(letters.map((l) => l.id)).size).toBe(letters.length);
     expect(responsePairs.length).toBeGreaterThan(0);
   });
   it('seed phrases themselves pass the dialect check', () => {
     for (const p of phrases) expect(checkDialect(p.jo.arabic), p.id).toEqual([]);
+  });
+});
+
+describe('imported content', () => {
+  it('is unchecked, credited and in the app\'s Arabizi', () => {
+    for (const p of importedPhrases) {
+      expect(p.id).toMatch(/^wk_[a-z0-9_]+$/);
+      expect(p.status, p.id).toBe('draft');
+      expect(p.source, p.id).toMatch(/^https:\/\/en\.wiktionary\.org\/wiki\//);
+      expect(p.jo.arabizi, p.id).toMatch(/^[a-z0-9?!,.' -]+$/i);
+    }
+    const listed = importedTopics.flatMap((t) => t.phraseIds);
+    expect(listed.sort()).toEqual(importedPhrases.map((p) => p.id).sort());
   });
 });

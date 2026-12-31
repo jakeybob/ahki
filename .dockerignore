@@ -5,6 +5,8 @@
 .git
 .github
 node_modules
+.cache
+import
 dist
 .DS_Store
 **/.DS_Store

@@ -12,6 +12,7 @@
     "web": "vite",
     "api": "node server/index.mjs",
     "test": "vitest run",
+    "import": "node scripts/import-wiktionary.mjs",
     "typecheck": "tsc -b"
   },
   "dependencies": {

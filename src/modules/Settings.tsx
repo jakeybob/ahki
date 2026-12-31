@@ -1,4 +1,9 @@
+import { phrases } from '../data/phrases';
 import { useApp } from '../state';
+
+const fromWiktionary = phrases.filter((p) => p.source);
+const recorded = phrases.filter((p) => p.audioCredit);
+const BY_SA = 'https://creativecommons.org/licenses/by-sa/4.0/';
 
 export default function Settings() {
   const { settings, setSettings, deck } = useApp();
@@ -40,6 +45,38 @@ export default function Settings() {
         a.download = 'ahki-progress.json';
         a.click();
       }}>Download a backup</button>
+
+      {(fromWiktionary.length > 0 || recorded.length > 0) && (
+        <>
+          <h3 style={{ marginTop: 24 }}>Credits</h3>
+          <p className="lede">
+            The phrases under "More phrases" are adapted from <a href="https://en.wiktionary.org/wiki/Category:South_Levantine_Arabic_language">Wiktionary</a> and
+            its contributors: the pronunciation is respelled in Arabizi, and some wording is edited. The native
+            recordings come from Wikimedia Commons, converted to MP3. The adapted phrases are shared
+            under <a href={BY_SA}>CC BY-SA 4.0</a>.
+          </p>
+          {fromWiktionary.length > 0 && (
+            <details>
+              <summary>{fromWiktionary.length} phrases</summary>
+              <ul className="credits">
+                {fromWiktionary.map((p) => <li key={p.id}><a href={p.source}>{p.english}</a></li>)}
+              </ul>
+            </details>
+          )}
+          {recorded.length > 0 && (
+            <details>
+              <summary>{recorded.length} recordings</summary>
+              <ul className="credits">
+                {recorded.map(({ id, english, audioCredit: c }) => (
+                  <li key={id}>
+                    <a href={c!.page}>{english}</a>: {c!.speaker}, {c!.city}{c!.recorder && `, recorded by ${c!.recorder}`} (<a href={c!.licenceUrl}>{c!.licence}</a>)
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </>
+      )}
     </>
   );
 }

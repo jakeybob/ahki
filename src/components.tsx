@@ -99,6 +99,12 @@ export function PhraseRow({ phrase }: { phrase: Phrase }) {
         <button className={enrolled ? 'quiet on' : 'quiet'} disabled={enrolled} onClick={() => enrol([ref])}>
           {enrolled ? 'In review' : '+ Add to review'}
         </button>
+        {phrase.audioCredit && (
+          <a className="badge native" href={phrase.audioCredit.page} target="_blank" rel="noreferrer"
+            title={`Recorded by ${phrase.audioCredit.speaker}, ${phrase.audioCredit.licence}`}>
+            Native audio, {phrase.audioCredit.city}
+          </a>
+        )}
         {phrase.status === 'draft' && <span className="badge draft" title="Not yet checked by a native speaker">Unchecked</span>}
       </div>
     </div>

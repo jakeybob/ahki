@@ -12,6 +12,17 @@ export interface Rendering {
 
 export type Reviewed = 'draft' | 'native-checked';
 
+/** Who to credit for a recording. The licence requires showing this. */
+export interface AudioCredit {
+  speaker: string;
+  recorder?: string;   // when someone else made the recording
+  city: string;
+  page: string;
+  licence: string;
+  licenceUrl: string;
+}
+export interface Recording { audio: string; audioCredit: AudioCredit }
+
 export interface Phrase {
   id: string;
   english: string;
@@ -22,6 +33,8 @@ export interface Phrase {
   notes?: string;
   tags: string[];      // scenario / topic tags
   audio?: string;      // URL to a native recording; falls back to TTS
+  audioCredit?: AudioCredit;
+  source?: string;     // page it was adapted from, for imported phrases
   status: Reviewed;
 }
 

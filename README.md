@@ -105,6 +105,7 @@ src/data/types.ts         Content model: Phrase, ResponsePair, Letter, MinimalPa
 src/data/phrases.ts       Phrase bank (80 phrases), urban + rural variants, gendered forms, MSA comparisons
 src/data/curriculum.ts    Response pairs, minimal pairs, grammar patterns, scenarios + role-play personas
 src/data/reading.ts       Reading drill words, authored once in fully marked script
+src/data/imported.ts      Phrases and recordings from Wiktionary (generated, see below)
 src/data/letters.ts       Alphabet in shape-family teaching order, with Jordanian pronunciation notes
 src/lib/srs.ts            FSRS scheduling (ts-fsrs), persisted to localStorage
 src/lib/speech.ts         Playback (native audio → Azure → browser voice) and speech recognition (ar-JO)
@@ -134,9 +135,37 @@ Keep ids stable: review history is keyed by them.
 - The test suite checks ids are unique, scenarios reference real phrases, and that seed phrases
   pass the dialect checker.
 
+## Importing phrases from Wiktionary
+
+Wiktionary's South Levantine Arabic entries have example sentences with English, pronunciation and
+some native recordings. The importer turns the ones you choose into phrases:
+
+```bash
+npm run import -- fetch   # download the entries to .cache/ (a minute or so)
+npm run import -- list    # write the candidates to import/wiktionary.csv
+npm run import -- build   # add the rows marked "keep" to the app
+```
+
+Between `list` and `build`, open `import/wiktionary.csv` in a spreadsheet and put `y` in `keep` for each
+phrase you want. You can also correct the topic, English, Arabic, Arabizi and notes, but don't change
+the `id`. Save it as CSV. Running `list` again keeps your choices and edits.
+
+- `suggest` marks phrases Claude picked as useful for a trip. It has no effect by itself.
+- Rows under "Recordings for existing phrases" add a native recording to a phrase the app already has.
+  Listen first, and check it matches the Arabizi.
+- `flags` lists things to check, such as whether a phrase is said to a man or a woman.
+- "South Levantine" covers Palestinian and Jordanian speech, so some words may differ in Amman. Imported
+  phrases show as "Unchecked" like the rest.
+- Once a phrase is on `main` it has to stay, because review history is keyed by its id.
+
+Licence: `import/wiktionary.csv`, `src/data/imported.ts` and the imported recordings in `public/audio/`
+are CC BY-SA 4.0, from Wiktionary and Wikimedia Commons contributors. Settings → Credits lists the sources.
+
+The MADAR corpus (Amman and Salt sentences) was considered first. Its licence allows only internal
+research, without redistribution or changes, and the public download has no English.
+
 ## Ideas not yet built
 
 - Stroke-order checking on the tracing pad (currently free tracing over a guide).
-- Bulk import from the MADAR corpus (Amman and Salt sentences) to grow the phrase bank.
 - Listening drills for numbers and prices at natural speed.
 - Arabic → English review direction (currently English → Arabic, which trains speaking).
