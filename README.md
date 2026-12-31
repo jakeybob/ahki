@@ -46,31 +46,56 @@ Every push to `main` runs the checks, then publishes `ghcr.io/jakeybob/ahki` for
 (`.github/workflows/image.yml`). The NAS runs that image, and Tailscale provides HTTPS, which
 browsers require for the microphone features.
 
-One-time setup (DSM 7.2+, with Container Manager and Tailscale installed):
+### One-time setup
 
-1. If the GitHub package is private, create a classic token with only `read:packages`, then on the
-   NAS run `sudo docker login ghcr.io` with your GitHub username and that token.
-2. Create `/volume1/docker/ahki` containing `compose.yaml` and a `.env` with your keys. Don't put
+Needs DSM 7.2+, with Container Manager and Tailscale installed.
+
+1. Create `/volume1/docker/ahki` containing `compose.yaml` and a `.env` with your keys. Don't put
    quotes around the values.
-3. In Container Manager, choose Project → Create and pick that folder.
-4. In the Tailscale admin console, turn on MagicDNS and HTTPS certificates. The NAS's `ts.net` name
+2. In Container Manager, choose Project → Create, name it `ahki` and pick that folder. Leave the
+   Web Station (web portal) option off, because Tailscale does that job.
+3. In the Tailscale admin console, turn on MagicDNS and HTTPS certificates. The NAS's `ts.net` name
    will appear in public certificate logs, but the NAS stays private.
-5. On the NAS, run `sudo tailscale serve status` to see what is already in use, then
-   `sudo tailscale serve --bg 8787`. If port 443 is taken, use `--https=8443` as well.
+4. Over SSH on the NAS, run `sudo tailscale serve status` to see what is already in use, then
+   `sudo tailscale serve --bg 8787`. This passes HTTPS requests from your tailnet to the app, and
+   resumes after a reboot. If port 443 is taken, add `--https=8443` before `8787`.
 
-Then open `https://<nas>.<tailnet>.ts.net`. The app has no login and uses your API credit, so
-don't expose it with `tailscale funnel` or change the `127.0.0.1` in `compose.yaml`.
+Then open `https://<nas>.<tailnet>.ts.net` (plus `:8443` if you used it).
 
-To update, wait for the GitHub Action to finish, then in the project folder run:
+The app has no login and uses your API credit, so don't expose it with `tailscale funnel` or change
+the `127.0.0.1` in `compose.yaml`. The image is public and needs no login to pull. If you make the
+package private, run `sudo docker login ghcr.io` on the NAS with a classic token that has only
+`read:packages`.
+
+### Updates
+
+The NAS doesn't fetch new images by itself. To automate it, go to DSM Control Panel → Task Scheduler →
+Create → Scheduled Task → User-defined script, set the user to `root`, pick a schedule, and use:
 
 ```bash
-sudo docker compose pull && sudo docker compose up -d
+cd /volume1/docker/ahki || exit 1
+/usr/local/bin/docker compose pull -q && /usr/local/bin/docker compose up -d
 ```
 
-Review progress is stored per browser and per address, so it doesn't carry over from `localhost`.
+The app only restarts when there is a new image. To update straight away, wait for the GitHub Action
+to finish, then run the task by hand and reload the page. With this in place, anything pushed to
+`main` that passes the checks goes live, so use a branch for work in progress.
 
-To try the production build without Docker: `npm run build && npm start`, then open
-http://localhost:8787.
+- **"Name already in use" error:** the Container Manager project isn't called `ahki`. Add
+  `-p <project-name>` after `compose` in both commands.
+- **See when the running image was built:**
+  `sudo docker inspect -f '{{.Created}}' $(sudo docker inspect -f '{{.Image}}' ahki)`
+- **Roll back:** in the NAS copy of `compose.yaml`, replace `latest` with the full commit ID of an
+  earlier build, then run the task.
+- **Changes to `compose.yaml` or `.env`:** these aren't part of the image. Copy them to the NAS
+  yourself, then run the task.
+
+Review progress is stored per browser and per address, so updates don't affect it, but it doesn't
+carry over from `localhost`.
+
+### Try the production build without Docker
+
+Run `npm run build && npm start`, then open http://localhost:8787.
 
 ## Layout
 
